@@ -1,0 +1,146 @@
+{
+  "frozen_on": "2026-12-05",
+  "frozen_before": "any headline metric (M1-M5); only G0 field counts were computed before this file",
+  "source_of_criteria": "topics/20-sdr-ntsb-airframe-linkage/REVIEW.md sections 6 and 7",
+  "seed": 20261205,
+  "study_years": [
+    2008,
+    2026
+  ],
+  "sdr_years_downloaded": [
+    2004,
+    2026
+  ],
+  "avall_snapshot": {
+    "file": "avall.zip",
+    "page_date": "2026-12-01",
+    "bytes": 97442775
+  },
+  "g0": {
+    "min_share_sdr_with_nnumber_or_serial": 0.6,
+    "min_us_accident_aircraft_2008on_with_aircraft_finding": 300,
+    "requires_registry_master_and_dereg": true,
+    "record_ntsb_serial_fill_rate": true
+  },
+  "case_definition": {
+    "ntsb_ev_type": "ACC",
+    "ev_year_min": 2008,
+    "us_registered": "regis_no starts with N after trimming, or is a valid US N-number pattern",
+    "aircraft_finding": "Findings.category_no == '01' and subcategory_no in ['02','03','04','05','07'] (systems, structures, propeller/rotor, power plant, fluids/misc hardware); excludes 06 oper/perf/capability and 01 handling/service",
+    "negative_control_case": "accident aircraft with Findings but no category_no '01' finding at all"
+  },
+  "normalization": {
+    "nnumber": "upper, strip spaces and hyphens, strip one leading N, must match ^[1-9][0-9A-Z]{0,4}$ and contain no I or O",
+    "serial": "upper, remove all non-alphanumeric characters, strip leading zeros; empty, UNK, UNKNOWN, NA, NONE treated as missing",
+    "make": "upper, first alphanumeric token after removing punctuation"
+  },
+  "linkers": {
+    "L0": "equal normalized N-number",
+    "L1": "L0 and the N-number is assigned to exactly one airframe on the SDR DifficultyDate and on the NTSB ev_date (registry intervals)",
+    "L2": "L1 and normalized serial and make agree across SDR row, NTSB row and registry; fallback if NTSB acft_serial_no fill < 0.80: SDR serial and make against registry only (stated in paper)"
+  },
+  "m1": {
+    "classes": [
+      "same",
+      "different",
+      "unresolved"
+    ],
+    "rate": "different / (same + different)",
+    "bounds": "best case unresolved counted as same, worst case unresolved counted as different",
+    "bands": {
+      "negligible_below": 0.005,
+      "small_below": 0.02,
+      "material_at_or_above": 0.02
+    }
+  },
+  "m2": {
+    "n_sample": 200,
+    "pass_min_correct": 197,
+    "wilson_z": 1.959963984540054,
+    "repair_rounds": 1
+  },
+  "m2b": {
+    "n_sample": 100
+  },
+  "self_agreement": {
+    "n_rejudge": 50,
+    "min_days_later": 2
+  },
+  "m3": {
+    "primary_window_months": 12,
+    "exposure": "any SDR with DifficultyDate in [index-12m, index)",
+    "sensitivity_date": "SubmissionDate",
+    "negative_control_window": "12-month window ending 36 months before index",
+    "post_accident_shown_separately_days": 30,
+    "controls_per_case": 4,
+    "control_match": "same registry manufacturer-model code, year built within 5, registered on index date, no NTSB record in window, same regime proxy",
+    "bootstrap_reps": 2000,
+    "ci": 0.95,
+    "readings": {
+      "association_supported": "primary CI excludes 1 and negative-control-window CI includes 1",
+      "likely_confounded": "both CIs exclude 1 in the same direction",
+      "null": "primary CI covers 1, reported with minimum detectable OR at 80% power"
+    },
+    "mdor_power": 0.8,
+    "mdor_alpha": 0.05,
+    "secondary_windows_months": [
+      24,
+      36
+    ],
+    "multiplicity": "Holm for secondary p-values"
+  },
+  "m4": {
+    "level": "JASC 2-digit chapter",
+    "permutation": "within make and model",
+    "n_perm": 2000,
+    "status": "secondary, cut first"
+  },
+  "paper_failure_signal": "M2 fails after repair round; or M1 negligible and MDOR > 3",
+  "cut_order": [
+    "RQ5/M4",
+    "24 and 36 month windows",
+    "baseline 7"
+  ],
+  "amendment_1": {
+    "frozen_on": "2026-12-05",
+    "frozen_before": "any linkage output on real data (no L0-L2 link, M1, M3 or M5 had been computed); written after G0 PASS with the registry",
+    "ntsb_ev_date_format": "%m/%d/%y %H:%M:%S",
+    "sdr_difficulty_date_format": "%m/%d/%Y",
+    "sdr_submission_date": "ISO 8601, date part only",
+    "registry_tenure": {
+      "unit": "tenure = all MASTER and DEREG records with the same normalized N-number and the same normalized serial",
+      "tenure_start": "earliest CERT ISSUE DATE in the tenure",
+      "tenure_end": "latest CANCEL-DATE in the tenure; open if any record is in MASTER",
+      "gap_bridging": "tenures of one N-number are ordered by start; a tenure's start is moved back to the previous tenure's end when it starts after that end (registration gaps and forward-moving MASTER issue dates are bridged); the first tenure of an N-number starts on Jan 1 of its YEAR MFR, or is open to the past if YEAR MFR is missing; a tenure with no start takes the previous tenure's end",
+      "missing_end": "a DEREG-only tenure without CANCEL-DATE ends at the next tenure's start, or at its own latest start if it is the last tenure",
+      "no_serial": "records without a serial form a holder of unknown identity; a date that falls in one makes the outcome unresolved",
+      "holder_identity_within_n": "normalized serial (make ignored, so a manufacturer renaming in ACFTREF does not create a false different airframe)",
+      "airframe_id_across_n": "make_norm|serial_norm of the tenure's latest record (used for exposure and control selection)"
+    },
+    "make_agreement": "two make strings agree if any alphanumeric token of length >= 3 in one is a prefix of a token in the other (EMB vs EMBRAER, DOUG vs MCDONNELL DOUGLAS); registry make is the full ACFTREF MFR string",
+    "l2_definition": "L1 same airframe, and SDR serial == registry holder serial == NTSB serial (normalized, exact), and SDR make and NTSB make each agree with the registry make; missing SDR serial -> L2 unresolved; serial or make disagreement -> L2 rejected",
+    "m1_population": "L0 links between every SDR row (2004-2026, valid N-number, parsable DifficultyDate) and every US-registered NTSB accident aircraft (ev_type ACC, ev_year >= 2008); pre-accident subset = DifficultyDate before ev_date",
+    "m1_aircraft_level": "share of accident aircraft with >= 1 resolved L0 link that have >= 1 different link",
+    "year_gap_bins_years": [
+      0,
+      1,
+      3,
+      5,
+      10,
+      100
+    ],
+    "ladder_truth_proxy": "for the cheap-rule ladder, a link is evaluable when both SDR and NTSB serials are present; disagreement of normalized serials marks a proxy-wrong link",
+    "chance_null": "100000 random (SDR row, NTSB aircraft row) pairs with equal normalized make token, seeded; share with equal normalized serial",
+    "serial_sensitivity": "edit distance <= 1 between holder serials counts as same airframe",
+    "m3_exposure_primary": "SDRs assigned to an airframe by the L2 analogue: unique holder of the SDR N-number on DifficultyDate, holder serial == SDR serial, SDR make agrees with registry make",
+    "m3_exposure_sensitivity": "L1 analogue (unique holder only, no serial or make check)",
+    "m3_case_requirements": "case airframe = unique holder of the N-number on ev_date whose serial equals the NTSB serial; cases failing this are counted and excluded",
+    "m3_control_match": "tenure covering the index date (registered on that date, C6), same MFR MDL CODE, same CERTIFICATION first character (regime proxy), YEAR MFR within 5 (both known), different airframe, airframe has no NTSB record (any ev_type, L1 link) with ev_date within 12 months either side of the index date; 4 controls sampled without replacement per case with the seed; cases with fewer than 1 eligible control dropped and counted; controls may serve several cases",
+    "m3_or": "Mantel-Haenszel odds ratio over matched sets; 95% CI by bootstrap over matched sets (2000 reps, seed); p-value by the Mantel-Haenszel chi-square over matched sets",
+    "m3_mdor": "two-proportion normal approximation with n cases and controls_per_case*n controls, control prevalence p0 from the primary window, alpha 0.05 two-sided, power 0.80",
+    "m3_strata": "case NTSB far_part: 121/125/129/135 = commercial, 091 = Part 91, other",
+    "m3_operator_concentration": "drop SDRs whose OperatorDesignator is in the top 1% of designators by SDR count (2004-2026) and recompute the primary OR",
+    "hand_check": "200 L2-accepted links and 100 L0 links that L2 rejects or leaves unresolved, sampled with the seed from pre-accident links, shuffled into one blind packet without serials or linker verdicts; 50 packet ids drawn for a re-judgement at least 2 days later",
+    "m4": "cut (first in cut order; not run in this round)"
+  }
+}

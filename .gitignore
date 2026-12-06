@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+data/
+results/
+*.csv
+*.pkl
+.pytest_cache/
+
+# Paper files stay local until acceptance
+paper/
+*.pdf
+*.tex
+*.bib
+latex/

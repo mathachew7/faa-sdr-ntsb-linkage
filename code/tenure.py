@@ -16,8 +16,9 @@ from common import INTERIM, RAW
 FAR_PAST = pd.Timestamp("1900-01-01")
 
 
-def build_tenures(r):
-    """r: registry interval rows (airframe_id, n_norm, serial_norm, mmc, model, year_mfr, cert_class,
+def build_tenures(r, bridge="full"):
+    """bridge: "full" (amendment_1), "no_bridge_between" or "no_bridge_any".
+    r: registry interval rows (airframe_id, n_norm, serial_norm, mmc, model, year_mfr, cert_class,
     source, start, end). Returns one row per tenure with bridged effective dates."""
     r = r.copy()
     for c in ("serial_norm", "airframe_id", "mmc", "model", "cert_class"):
@@ -53,7 +54,9 @@ def build_tenures(r):
             j += 1
         # tenures i..j-1 share an N-number
         for k in range(i, j):
-            if k == i:
+            if bridge == "no_bridge_any" or (bridge == "no_bridge_between" and k > i):
+                eff_s[k] = starts[k]
+            elif k == i:
                 eff_s[k] = (np.datetime64(f"{int(ymf[k])}-01-01") if not np.isnan(ymf[k]) and ymf[k] > 1900
                             else np.datetime64(FAR_PAST))
                 if not np.isnat(starts[k]) and starts[k] < eff_s[k]:
